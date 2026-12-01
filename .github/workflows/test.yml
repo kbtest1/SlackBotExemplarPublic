@@ -4,19 +4,40 @@ on:
   pull_request:
 
 jobs:
-  test-python:
+  # Blocking gate: a real regression in any test outside the demo failure
+  # fails this job, and with it the workflow run.
+  blocking-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v3
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install pytest
-      - run: pip install redefine --index-url https://redefine.dev/pip
+
+      # test_example.py::test_fails is broken on purpose in this demo
+      # repository, so the gate runs every other test.
+      - name: run tests except the demo failure
+        run: pytest . -k "not test_fails"
+
+  # Demo run that produces the Redefine Slack notification. `pytest .` always
+  # fails on the demo test, so this job is allowed to fail and the workflow run
+  # still succeeds. Keep the job id `test-python` so the Redefine flow, which
+  # matches runs by job name, still finds this job.
+  test-python:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pytest
 
       - name: start redefine
-        uses: redefinedev/redefine-action@1
+        uses: redefinedev/redefine-action@49447c2c9d81111937da38bfd20bdf59ca83e514 # main
         with:
           auth: ${{ secrets.REDEFINE_AUTH }}
           testing-framework: pytest
