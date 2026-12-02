@@ -1,42 +1,47 @@
 # Agent instructions
 
 This repository demonstrates Redefine.dev's Slack CI-notification app. It has no
-application code: one pytest file, two GitHub Actions workflows, and `README.md`,
-which holds the demo setup flow. Do not add application code or dependencies.
+application code. Its files are `README.md`, the pytest file `test_example.py`,
+and the workflows in `.github/workflows/`. `README.md` holds the demo setup flow.
+Do not add application code or dependencies.
 
 ## Expected test results
 
-`test_example.py` reports **1 failed, 2 passed**, and that result is correct:
+Run `python3 -m pytest`. The demo expects **1 failed, 2 passed**:
 
-- `test_example.py::test_fails` fails on purpose. `test_example.py:12` writes a
-  dict to a text file, which raises `TypeError`. The demo depends on this failure.
-- `test_example.py::test_with_sleep` passes after a 5-second sleep, so the suite
-  takes about 5 seconds.
+- `test_example.py::test_fails` must fail. The demo needs a red run, because that
+  failure is the notification the Slack app reports.
+- The other tests pass. `test_example.py::test_with_sleep` sleeps 5 seconds, so a
+  run takes about 5 seconds.
 
-Do not turn an intentional failure into a passing test. Do not delete the test,
+If `test_example.py::test_fails` passes, the demo is broken. Restore a failing
+write in that test, for example a dict written to a text file, which raises the
+`TypeError` the demo needs.
+
+Do not turn an intentional failure into a passing test: do not delete the test,
 exclude it from every job, mark it `xfail`, or change its write to a string.
 
 ## CI
 
-Both workflows trigger on every `pull_request`. Neither cancels or replaces the
-other, and both jobs are named `test-python`, so a pull request shows two checks
-with the same name, one per workflow.
+Every workflow triggers on `pull_request`. Read the workflow files in
+`.github/workflows/` before you change anything. Their number, names, and job
+names can differ from what you remember or from an older run.
 
-As of 2026-12-02, both workflows fail before pytest starts:
+A check reports a job, not a test result. A workflow can fail before pytest
+starts:
 
-- `.github/workflows/test.yml` (workflow `Test`, Python 3.11) cannot resolve
-  `redefinedev/redefine-action@1` at `.github/workflows/test.yml:19`. That
-  action repository has tag `v1`, not `1`. Its `pip install redefine` at
-  `.github/workflows/test.yml:16` would fail next; that index is unreachable
-  too, as the next bullet shows.
-- `.github/workflows/main.yml` (workflow `Test Codebase`, Python 3.10) fails at
-  `pip install redefine` on `.github/workflows/main.yml:16`, because
-  `https://redefine.dev/pip` returns a TLS error. Its `configure redefine` step
-  is still a placeholder; see `.github/workflows/main.yml:23`.
+- an action `uses:` ref that does not exist, such as
+  `redefinedev/redefine-action@1`; that action repository has tag `v1`, not `1`;
+- `pip install redefine --index-url https://redefine.dev/pip`, which returns a
+  TLS error;
+- a `configure redefine` step with a placeholder body.
 
-So a red check does not mean a test failed. Run `python3 -m pytest` locally to
-confirm the expected `1 failed, 2 passed`.
+A job can also carry `continue-on-error: true`, which keeps the run green while
+`pytest .` fails inside it.
 
-Both workflows read the repository secret `REDEFINE_AUTH`. Without that secret,
-or without a reachable Redefine service, their Redefine steps cannot work. Do not
-delete a Redefine step or weaken a check to make CI pass.
+Read the failing step in the run log first. If the failing step is not `pytest`,
+the test result is unknown; run `python3 -m pytest` locally.
+
+The Redefine integration step needs the repository secret `REDEFINE_AUTH`, which
+it reads through `env:` or `with: auth:`. Do not delete that step, and do not
+weaken a check, to make CI pass.
