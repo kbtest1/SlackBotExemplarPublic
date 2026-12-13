@@ -8,18 +8,18 @@ Do not add application code or dependencies.
 ## Expected test results
 
 Read `test_example.py` before you judge a test run. This repository demonstrates a
-CI failure, so a red run can be the product: `test_fails` is the test the demo is
-built around.
+CI failure, so a red check can be the product: `test_fails` is the test the demo
+is built around.
 
 - A failure in any other test is a real regression. Fix it.
 - A failure in `test_fails` is the demo. Leave it as it is.
-- If `test_fails` passes, the demo has no red run to report. Say so; do not add
+- If `test_fails` passes, the demo has no red check to report. Say so; do not add
   one by hand.
 
 `test_with_sleep` waits 5 seconds, so a run takes about that long.
 
 Never edit `test_example.py`, skip a test, exclude it from every job, or mark it
-`xfail`, to turn a red run green.
+`xfail`, to turn a red check green.
 
 ## CI
 
@@ -27,8 +27,13 @@ Every workflow triggers on `pull_request`. Read the workflow files in
 `.github/workflows/` before you change anything. Their number, names, and job
 names can differ from what you remember or from an older run.
 
-A check reports a job, not a test result. A workflow can fail before pytest
-starts:
+A check reports a job, not a test result. The demo failure makes a check red, not
+necessarily the whole run: a job with `continue-on-error: true` fails while the
+run stays green.
+
+In the older two-workflow layout, where `.github/workflows/main.yml` exists or
+`test.yml` still pins `redefinedev/redefine-action@1`, a workflow can also fail
+before pytest starts:
 
 - an action `uses:` ref that does not exist, such as
   `redefinedev/redefine-action@1`; that action repository has tag `v1`, not `1`;
@@ -36,8 +41,8 @@ starts:
   TLS error;
 - a `configure redefine` step with a placeholder body.
 
-A job can also carry `continue-on-error: true`, which keeps the run green while
-`pytest .` fails inside it.
+Those steps are gone once `main.yml` is gone and the action is pinned by commit
+SHA. Read the workflow files to see which layout is in place.
 
 Read the failing step in the run log first. If the failing step is not `pytest`,
 the test result is unknown; run `python3 -m pytest` locally.
